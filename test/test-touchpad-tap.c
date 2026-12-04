@@ -3842,6 +3842,59 @@ START_TEST(touchpad_tap_map_delayed)
 }
 END_TEST
 
+START_TEST(touchpad_tap_map_delayed_release)
+{
+	struct litest_device *dev = litest_current_device();
+	struct libinput_device *device = dev->libinput_device;
+	struct libinput *li = dev->libinput;
+	bool disable_tap = litest_test_param_get_bool(test_env->params, "disable-tap");
+
+	if (litest_slot_count(dev) < 3)
+		return LITEST_NOT_APPLICABLE;
+
+	litest_enable_tap(device);
+	litest_set_tap_map(device, LIBINPUT_CONFIG_TAP_MAP_LRM);
+	litest_enable_tap_drag(device);
+	litest_enable_multi_finger_tap_drag(
+		device,
+		LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_TWO_THREE_FINGER);
+	litest_disable_hold_gestures(device);
+	litest_drain_events(li);
+
+	litest_touch_down(dev, 0, 50, 50);
+	litest_touch_down(dev, 1, 70, 50);
+	litest_touch_down(dev, 2, 80, 50);
+	litest_touch_up(dev, 2);
+	litest_touch_up(dev, 1);
+	litest_touch_up(dev, 0);
+	litest_assert_button_event(li, BTN_MIDDLE, LIBINPUT_BUTTON_STATE_PRESSED);
+	litest_assert_empty_queue(li);
+
+	/* The held button must be released under the old mapping. */
+	litest_set_tap_map(device, LIBINPUT_CONFIG_TAP_MAP_LMR);
+	if (disable_tap) {
+		litest_disable_tap(device);
+		litest_enable_tap(device);
+	} else {
+		litest_timeout_tapndrag(li);
+	}
+	litest_assert_button_event(li, BTN_MIDDLE, LIBINPUT_BUTTON_STATE_RELEASED);
+	litest_assert_empty_queue(li);
+
+	/* The next tap must use the new mapping immediately. */
+	litest_touch_down(dev, 0, 50, 50);
+	litest_touch_down(dev, 1, 70, 50);
+	litest_touch_down(dev, 2, 80, 50);
+	litest_touch_up(dev, 2);
+	litest_touch_up(dev, 1);
+	litest_touch_up(dev, 0);
+	litest_assert_button_event(li, BTN_RIGHT, LIBINPUT_BUTTON_STATE_PRESSED);
+	litest_timeout_tapndrag(li);
+	litest_assert_button_event(li, BTN_RIGHT, LIBINPUT_BUTTON_STATE_RELEASED);
+	litest_assert_empty_queue(li);
+}
+END_TEST
+
 START_TEST(touchpad_drag_default_disabled)
 {
 	struct litest_device *dev = litest_current_device();
@@ -6106,6 +6159,12 @@ TEST_COLLECTION(touchpad_tap)
 	litest_add(touchpad_tap_set_map_no_tapping, LITEST_ANY, LITEST_TOUCHPAD);
 	litest_add(touchpad_tap_get_map_no_tapping, LITEST_ANY, LITEST_TOUCHPAD);
 	litest_add(touchpad_tap_map_delayed, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH|LITEST_SEMI_MT);
+	litest_with_parameters(params, "disable-tap", 'b') {
+		litest_add_parametrized(touchpad_tap_map_delayed_release,
+					 LITEST_TOUCHPAD,
+					 LITEST_SINGLE_TOUCH | LITEST_SEMI_MT,
+					 params);
+	}
 
 	litest_add(clickpad_1fg_tap_click, LITEST_CLICKPAD, LITEST_ANY);
 	litest_add(clickpad_2fg_tap_click, LITEST_CLICKPAD, LITEST_SINGLE_TOUCH|LITEST_APPLE_CLICKPAD);

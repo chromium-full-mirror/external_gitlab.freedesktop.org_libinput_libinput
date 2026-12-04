@@ -1390,6 +1390,9 @@ tp_tap_handle_timeout(usec_t time, void *data)
 
 		t->tap.state = TAP_TOUCH_STATE_DEAD;
 	}
+
+	/* Timers run outside the normal touchpad event frame. */
+	tp_tap_post_process_state(tp);
 }
 
 static void
@@ -1419,6 +1422,8 @@ tp_tap_enabled_update(struct tp_dispatch *tp, bool suspended, bool enabled, usec
 		tp->tap.nfingers_down = 0;
 	} else {
 		tp_release_all_taps(tp, time);
+		/* Disabling tapping can release buttons between event frames. */
+		tp_tap_post_process_state(tp);
 	}
 }
 
