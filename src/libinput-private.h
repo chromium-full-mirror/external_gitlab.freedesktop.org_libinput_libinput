@@ -192,6 +192,15 @@ struct libinput {
 	int epoll_fd;
 	struct list source_destroy_list;
 
+	struct {
+		int read_fd;
+		int write_fd;
+		struct libinput_source *source;
+		bool has_pending;
+		bool is_enabled;
+	} tickle;         /* to tickle our epollfd for emulated events */
+	bool in_dispatch; /* true while inside libinput_dispatch() */
+
 	struct list seat_list;
 
 	struct {
