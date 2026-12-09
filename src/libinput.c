@@ -1861,12 +1861,18 @@ libinput_add_fd(struct libinput *libinput,
 	return source;
 }
 
-void
-libinput_remove_source(struct libinput *libinput, struct libinput_source *source)
+struct libinput_source *
+libinput_remove_source(struct libinput *libinput, struct libinput_source **source)
 {
-	epoll_ctl(libinput->epoll_fd, EPOLL_CTL_DEL, source->fd, NULL);
-	source->fd = -1;
-	list_insert(&libinput->source_destroy_list, &source->link);
+	auto src = *source;
+
+	*source = NULL;
+
+	epoll_ctl(libinput->epoll_fd, EPOLL_CTL_DEL, src->fd, NULL);
+	src->fd = -1;
+	list_insert(&libinput->source_destroy_list, &src->link);
+
+	return src;
 }
 
 int

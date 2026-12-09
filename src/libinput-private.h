@@ -755,8 +755,8 @@ libinput_add_fd(struct libinput *libinput,
 		libinput_source_dispatch_t dispatch,
 		void *data);
 
-void
-libinput_remove_source(struct libinput *libinput, struct libinput_source *source);
+struct libinput_source *
+libinput_remove_source(struct libinput *libinput, struct libinput_source **source);
 
 int
 open_restricted(struct libinput *libinput, const char *path, int flags);
